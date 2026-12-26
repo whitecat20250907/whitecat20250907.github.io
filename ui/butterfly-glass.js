@@ -75,3 +75,65 @@
     window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);window.addEventListener('pageshow',schedule);update();
   }
 })();
+
+;(() => {
+  const home = document.getElementById('p-index')
+  for (const nav of document.querySelectorAll('.menus_items')) {
+    if (nav.querySelector('a[href$="#projects"]')) continue
+    const item = document.createElement('div')
+    item.className = 'menus_item'
+    item.innerHTML = '<a class="site-page" href="/#projects"><i class="fa-fw fas fa-layer-group"></i><span> 项目库</span></a>'
+    nav.querySelector('.menus_item')?.after(item)
+  }
+  if (!home) return
+  const tabs = document.getElementById('projects')
+  const posts = document.getElementById('recent-posts')
+  const cards = [...home.querySelectorAll('[data-kind]')]
+  const input = home.querySelector('input')
+  const groups = [...home.querySelectorAll('[data-group]')]
+  const compact=window.matchMedia('(max-width:620px)')
+  const captions=groups.map(b=>b.textContent)
+  function labels(){
+    groups.forEach((b,i)=>{
+      b.setAttribute('aria-label',captions[i])
+      b.textContent=compact.matches?['全部','硬件','视觉','科研','编程'][i]:captions[i]
+    })
+  }
+  labels()
+  compact.addEventListener('change',labels)
+  const notes = home.querySelector('.p-notes')
+  const reset = home.querySelector('.p-none')
+  let selected = '-1'
+  function filter() {
+    const keywords = input.value.trim().toLowerCase().split(/\s+/)
+    let n = 0
+    for (const card of cards) {
+      const text = (card.textContent+' '+captions[Number(card.dataset.kind)+1]).toLowerCase()
+      card.hidden = (selected !== '-1' && selected !== card.dataset.kind) || !keywords.every(k=>text.includes(k))
+      if (!card.hidden) n++
+    }
+    groups.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===selected)))
+    notes.hidden = !notes.querySelector('details:not([hidden])')
+    home.querySelector('.p-grid').hidden = !home.querySelector('article:not([hidden])')
+    home.querySelector('output').textContent = n+' 个项目'
+    reset.hidden = n>0
+  }
+  function view(scroll) {
+    const articles = location.hash==='#articles' || (!location.hash && new URL(location.href).searchParams.has('category'))
+    home.hidden = articles
+    posts.classList.toggle('portfolio-view', !articles)
+    for (const a of tabs.children) {
+      if (a.hash===(articles?'#articles':'#projects')) a.setAttribute('aria-current','page')
+      else a.removeAttribute('aria-current')
+    }
+    if (scroll && ['#articles','#projects'].includes(location.hash)) tabs.scrollIntoView({block:'start'})
+  }
+  groups.forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.group;filter()}))
+  input.addEventListener('input',filter)
+  reset.querySelector('button').onclick=()=>{selected='-1';input.value='';filter();input.focus()}
+  window.addEventListener('hashchange',()=>view(true))
+  window.addEventListener('pageshow',()=>{view(false);filter()})
+  window.addEventListener('popstate',()=>view(false))
+  view(location.hash==='#articles')
+  filter()
+})()
